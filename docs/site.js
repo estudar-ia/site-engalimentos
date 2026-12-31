@@ -13,8 +13,22 @@
   });
   d.addEventListener('click', function (e) { if (!e.target.closest('#itens')) fecha(); });
   d.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecha(); });
-  // formulários: ainda sem destino no endereço provisório (nada é enviado nem guardado)
-  d.querySelectorAll('form.contato').forEach(function (f) { f.onsubmit = function (e) { e.preventDefault(); f.querySelector('.retorno').textContent = 'Este é o endereço provisório do site: o envio de mensagens ainda não está ligado.'; }; });
+  // formulários: a mensagem vai para o e-mail do administrador do site, pelo servidor do Aula por IA (ação siteMensagem)
+  var SERVIDOR = 'https://script.google.com/macros/s/AKfycbyK-YXssnq1iBhqVAPMl4BlccH7eI1-0U9EqqOKV7vgK0qJSe9rgo51XZKxK45V2gOj/exec';
+  d.querySelectorAll('form.contato').forEach(function (f) {
+    var b = f.querySelector('button'), ret = f.querySelector('.retorno'), isca = d.createElement('input');
+    isca.name = 'site'; isca.tabIndex = -1; isca.autocomplete = 'off'; isca.className = 'isca'; isca.setAttribute('aria-hidden', 'true'); f.append(isca);
+    f.onsubmit = function (e) {
+      e.preventDefault(); if (b.disabled) return;
+      var v = function (n) { var c = f.elements[n]; return c ? c.value : ''; };
+      b.disabled = true; ret.className = 'retorno'; ret.textContent = 'Enviando…';
+      fetch(SERVIDOR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'siteMensagem', dados: { formulario: f.dataset.formulario, nome: v('Nome'), email: v('Email') || v('E-mail'), telefone: v('Telefone'), endereco: v('Endereço'), assunto: v('Assunto'), mensagem: v('Mensagem'), site: isca.value } }) })
+        .then(function (x) { return x.json(); })
+        .then(function (x) { if (!x.ok) { ret.classList.add('erro'); ret.textContent = x.erro === 'OCUPADO' ? 'O servidor está ocupado. Tente de novo em instantes.' : x.erro; return; } f.reset(); ret.textContent = '✓ Mensagem enviada. Obrigado! A resposta chega no seu e-mail.'; })
+        .catch(function () { ret.classList.add('erro'); ret.textContent = 'Não consegui confirmar o envio. Verifique a internet e tente de novo.'; })
+        .then(function () { b.disabled = false; });
+    };
+  });
   var r = $('resultado'); if (!r) return;
   var q = new URLSearchParams(location.search).get('q') || '', sem = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
   d.querySelector('.busca input').value = q; if (!q.trim()) { r.textContent = 'Escreva o que procura no campo de busca, no alto da página.'; return; }
