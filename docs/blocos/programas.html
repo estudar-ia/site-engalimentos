@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programas — Engenharia de Alimentos</title>
+<style>
+/* ==========================================================
+   Paleta retirada do engalimentos.com.br
+   ========================================================== */
+:root{
+  --nav:#17389C;         /* barra de menu */
+  --azul:#2E62C6;        /* faixa do cabecalho */
+  --azul-titulo:#3E76C4; /* titulos "Laboratorio", "Noticias" */
+  --navy:#0E2A5C;        /* bordas e texto forte */
+  --cinza-bloco:#EFF1F5; /* fundo do bloco de titulo */
+  --ambar:#F5C518;       /* botao "Legislacao com IA" */
+  --linha:#D7DEE8;
+  --texto:#12233D;
+  --apagado:#6E7E92;
+  --branco:#FFFFFF;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;
+  background:var(--branco);
+  color:var(--texto);
+  line-height:1.5;
+  padding:8px 16px 34px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1000px;margin:0 auto}
+
+/* ============ BLOCO DE TITULO (padrao do site) ============ */
+.bloco-titulo{
+  background:var(--cinza-bloco);
+  border-top:4px solid var(--nav);
+  padding:20px 24px;
+}
+.bloco-titulo h1{
+  color:var(--azul-titulo);
+  font-size:31px;font-weight:400;letter-spacing:-.01em;
+}
+.bloco-titulo p{margin-top:6px;color:#4A5C74;font-size:14.5px;max-width:66ch}
+
+/* ================= BUSCA E FILTROS ================= */
+.controles{margin:20px 0 22px}
+.busca-linha{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.campo{
+  flex:1 1 250px;display:flex;align-items:center;gap:9px;
+  border:1.5px solid var(--linha);border-radius:6px;
+  padding:9px 12px;background:var(--branco);
+  transition:border-color .15s ease;
+}
+.campo:focus-within{border-color:var(--azul)}
+.campo svg{flex:none;color:var(--apagado)}
+.campo input{border:0;outline:0;background:transparent;width:100%;
+  font-family:inherit;font-size:14.5px;color:var(--texto)}
+.campo input::placeholder{color:#95A3B4}
+.leitor{font-size:12.5px;color:var(--apagado);white-space:nowrap}
+.leitor b{color:var(--navy)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{
+  font-family:inherit;font-size:12.5px;padding:6px 13px;border-radius:4px;
+  border:1.5px solid var(--linha);background:var(--branco);color:#41546C;
+  cursor:pointer;transition:all .15s ease;
+}
+.chip:hover{border-color:var(--azul);color:var(--nav)}
+.chip[aria-pressed="true"]{background:var(--nav);border-color:var(--nav);color:#fff}
+.chip:focus-visible,.item:focus-visible,.campo input:focus-visible{
+  outline:3px solid var(--ambar);outline-offset:2px}
+
+/* ============ CARTOES (caixa do "Agendar laboratorio") ============ */
+.grade{display:grid;gap:22px 20px;
+  grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}
+.cartao{
+  background:var(--branco);
+  border:2.5px solid var(--navy);
+  border-radius:18px;
+  box-shadow:4px 5px 0 rgba(14,42,92,.13);
+  padding:16px 8px 12px;
+}
+.cartao-topo{display:flex;align-items:center;gap:10px;padding:0 12px 11px;
+  border-bottom:1px solid var(--linha);margin-bottom:6px}
+.cartao-topo svg{flex:none;color:var(--azul-titulo)}
+.cartao-topo h2{flex:1;font-size:15px;font-weight:bold;color:var(--navy);
+  text-transform:uppercase;letter-spacing:.03em}
+.contagem{font-size:12px;color:var(--apagado)}
+
+ul{list-style:none}
+.item{
+  display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:6px;
+  color:var(--nav);text-decoration:none;transition:background .14s ease;
+}
+a.item .nome{text-decoration:underline;text-underline-offset:3px}
+a.item:hover{background:#F2F6FC}
+a.item:hover .nome{color:var(--azul)}
+a.item:hover .seta{opacity:1;transform:translateX(0)}
+.nome{flex:1;font-size:14.3px}
+.tag{
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;
+  padding:2px 6px;border-radius:4px;background:#F1F4F8;
+  border:1px solid var(--linha);color:var(--apagado);white-space:nowrap;
+}
+.seta{opacity:0;transform:translateX(-4px);transition:all .14s ease}
+.item.breve{color:#94A3B4;cursor:default}
+.item.breve .tag{background:transparent;border-style:dashed}
+
+/* ================= AVISO DE RESPONSABILIDADE ================= */
+#veu{
+  display:none;position:absolute;left:0;top:0;width:100%;
+  background:rgba(14,42,92,.45);z-index:50;
+}
+#aviso{
+  position:absolute;left:50%;transform:translateX(-50%);
+  width:min(540px,calc(100% - 32px));
+  background:var(--branco);border:2.5px solid var(--navy);border-radius:18px;
+  box-shadow:0 14px 40px -12px rgba(14,42,92,.55);
+  padding:24px 26px 20px;
+}
+#aviso h3{
+  font-size:19px;font-weight:400;color:var(--azul-titulo);
+  padding-bottom:11px;border-bottom:3px solid var(--nav);margin-bottom:14px;
+}
+#aviso p{font-size:14px;color:#26374F;margin-bottom:11px;line-height:1.55}
+#aviso .forte{font-weight:bold;color:var(--navy)}
+#aviso .destino{
+  font-size:12.5px;color:var(--apagado);background:#F4F7FB;
+  border:1px solid var(--linha);border-radius:6px;padding:8px 10px;
+  margin:14px 0 4px;
+}
+#aviso .destino strong{color:var(--navy)}
+.botoes{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.botoes button{
+  font-family:inherit;font-size:14px;padding:10px 20px;border-radius:6px;
+  cursor:pointer;border:2px solid var(--navy);transition:all .15s ease;
+}
+#cancelar{background:var(--branco);color:var(--navy)}
+#cancelar:hover{background:#EEF2F8}
+#concordo{background:var(--ambar);color:var(--navy);font-weight:bold}
+#concordo:hover{background:#E5B600}
+#concordo:focus-visible,#cancelar:focus-visible{outline:3px solid var(--nav);outline-offset:2px}
+
+/* ================= VAZIO E RODAPE ================= */
+.vazio{display:none;text-align:center;padding:46px 20px;color:var(--apagado);
+  border:2px dashed var(--linha);border-radius:18px}
+.vazio strong{display:block;font-size:17px;color:var(--navy);margin-bottom:5px}
+.rodape{margin-top:26px;padding-top:14px;border-top:1px solid var(--linha);
+  font-size:12px;color:var(--apagado);display:flex;justify-content:space-between;
+  gap:10px;flex-wrap:wrap}
+
+@media (max-width:520px){
+  body{padding:6px 12px 26px}
+  .bloco-titulo{padding:16px 16px}
+  .bloco-titulo h1{font-size:25px}
+  .grade{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="bloco-titulo">
+    <h1>Programas gerais</h1>
+    <p>Calculadoras para formulação, processo, laboratório e rotulagem. Busque pelo cálculo que você precisa ou filtre por área.</p>
+  </div>
+
+  <section class="controles">
+    <div class="busca-linha">
+      <label class="campo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input id="busca" type="search" placeholder="Buscar: salmoura, F0, brix, presunto, rótulo…" autocomplete="off">
+      </label>
+      <span class="leitor"><b id="visiveis">0</b> de <span id="total">0</span> programas · <b id="noar">0</b> no ar</span>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filtrar por área"></div>
+  </section>
+
+  <main class="grade" id="grade"></main>
+  <div class="vazio" id="vazio">
+    <strong>Nada encontrado</strong>
+    Tente outro termo — ou peça o programa que está faltando.
+  </div>
+
+  <footer class="rodape">
+    <span>Engenharia de Alimentos · engalimentos.com.br</span>
+    <span id="carimbo"></span>
+  </footer>
+</div>
+
+<div id="veu">
+  <div id="aviso" role="dialog" aria-modal="true" aria-labelledby="aviso-titulo">
+    <h3 id="aviso-titulo">Antes de continuar</h3>
+    <p>Esta é uma ferramenta <span class="forte">gratuita</span>, desenvolvida para auxiliar profissionais e estudantes da área de Alimentos.</p>
+    <p>O sistema foi pensado para quem domina os conceitos técnicos envolvidos. O uso incorreto pode levar a <span class="forte">erros de processo</span>, com risco à segurança do alimento.</p>
+    <p>Use com consciência técnica e por sua conta e risco. Os resultados não substituem a validação do processo no seu próprio produto, nem a responsabilidade do profissional habilitado.</p>
+    <div class="destino" id="destino"></div>
+    <div class="botoes">
+      <button type="button" id="cancelar">Cancelar</button>
+      <button type="button" id="concordo">Concordo e quero abrir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==================================================================
+   REGISTRO DE ACESSOS
+   Cole abaixo a URL do app da web do Apps Script (termina em /exec).
+   Deixe vazio para desligar o registro.
+   ================================================================== */
+const REGISTRO_URL = "https://script.google.com/macros/s/AKfycbzrgguW2Ri9GKn8kf0C6BfsjUkcGyDHmA1vax9pXREIl2ijhYcor0WzMsDQh21guleLqg/exec";
+
+/* ==================================================================
+   CATALOGO — LISTA ÚNICA (desde 22/12/2026)
+   A lista oficial fica em https://estudar-ia.github.io/programas.json
+   (a mesma que a Pesquisa e Projetos da plataforma usa para recomendar).
+   Programa novo: mude SÓ a lista única. Esta lista aqui embaixo é só a
+   RESERVA: aparece na hora e fica valendo se a lista única não abrir.
+   url:""          -> aparece como "em breve" (sem link)
+   alvo:"_top"     -> abre na mesma aba (use em paginas do proprio site)
+   ================================================================== */
+const LISTA_UNICA_URL = "https://estudar-ia.github.io/programas.json";
+let CATALOGO = [
+  {
+    area:"Carnes e derivados", icone:"carne",
+    programas:[
+      {nome:"Formulação de presunto e apresuntado",              tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbyrPbGKjMHNGu29BIWXuyfMCAtozmDSRh3SDVp-d9zhKxrPC4jTsznLiUc_l2AZaGRG/exec"},
+      {nome:"Formulação de salsicha",              tag:"no ar",      url:"https://script.google.com/macros/s/AKfycbxi8-2DnI0PaPmWiv5-5MP7qM4W4mYWGeEFvwuS9MvsQAxv_dJPogDEwhTCQ9ZzPVZalg/exec"},
+      {nome:"Rendimento de cozimento e perda",     tag:"%",          url:""},
+      {nome:"Nitrito e nitrato — limite legal",    tag:"mg/kg",      url:""},
+      {nome:"Relação umidade:proteína (RUP)",      tag:"índice",     url:""},
+      {nome:"Formulação de embutidos (gordura)",   tag:"balanço",    url:""}
+    ]
+  },
+  {
+    area:"Leite e derivados", icone:"leite",
+    programas:[
+       {nome:"Programa para controle de qualidade de leite cru (recepção)",    tag:"NO AR",   url:"https://script.google.com/macros/s/AKfycbywkDlv5M3W84dQ7_lXD3FoxcIOH8z3LIn0WppIVoj7L1FYb-CkvH61dK8RcWu2DnvOzQ/exec"},
+      {nome:"Padronização de gordura do leite para queijo", tag:"no ar", url:"https://script.google.com/macros/s/AKfycby7_axy57_KOjQ_B8GVC_UqgPrq_Bw-8TzQkWJdjrcsQOW7mrO6ThrkuO2Ff0gSd46NWg/exec"},
+      {nome:"Rendimento de queijo",                tag:"no ar",      url:"https://script.google.com/macros/s/AKfycbzRhKmfSqjQYPnTfXpsFqIrSwikst1D7ojzulNLTNAC6M4UYKwmv66IeynS6mMN-4aJPQ/exec"},
+      {nome:"Programa para rendimento de queijo (completo)",                tag:"no ar",      url:"https://script.google.com/macros/s/AKfycbzV1EAI4NCDWFmjahdVXk5mW6C7nVsaZs1xDZP42UjdgmXhsHYmoxhfjZJZ-BDbyqPaSQ/exec"},
+      {nome:"Defeitos em queijos: causas e soluções", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=defeitos"},
+      {nome:"Criando meu queijo", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=criando"},
+      {nome:"Fermentados: iogurte, bebida láctea e coalhada", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=fermentados"},
+      {nome:"Requeijão e queijo fundido", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=requeijao"},
+      {nome:"Manteiga", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=manteiga"},
+      {nome:"Creme de leite", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=creme"},
+      {nome:"Doce de leite: receita, cálculo e defeitos", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=doce"},
+      {nome:"Leite condensado: receita, cristalização e defeitos", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=condensado"},
+      {nome:"Leite de consumo: pasteurizado, UHT e defeitos", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=consumo"},
+      {nome:"Soro de leite: membranas, concentrados e isolados", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=soro"},
+      {nome:"Leite em pó: spray dryer, pó formulado e defeitos", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbz_kibkjjlnwqphtP2zUiJSzP-jIjfpLccwahN_K-qitwaxaqnximLkVbU-86WMlg__/exec?p=po"},
+      {nome:"Salmoura: formulação e correção",     tag:"°Bé",        url:""},
+      {nome:"Reconstituição de leite em pó",       tag:"g/L",        url:""},
+      {nome:"Índice crioscópico — aguagem",        tag:"°H",         url:""},
+      {nome:"Formulação de sorvete",     tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbyoQh7k1c4wBPKMvYKiPoyGTCSjCqid5QT9DpQmk3ogWBzbs32H_QsLiSIDoWjxLFoONQ/exec"}
+    ]
+  },
+  {
+    area:"Rotulagem e legislação", icone:"rotulo",
+    programas:[
+      {nome:"Consulta de legislação com IA",       tag:"no ar",
+       url:"https://www.engalimentos.com.br/ialegislacao", alvo:"_top"},
+      {nome:"Avaliação de rótulo (funcionando e em aprimoramento)",                 tag:"no ar",
+       url:"https://script.google.com/macros/s/AKfycbxoNDK2xHlBfseMcDD68DMZS17mgm7GmGOg5br6RyID9Ex2t6XF7IcmHnkN2IEYUoiGOg/exec", alvo:"_top"},
+      {nome:"Faça a tabela nutricional (RDC 429/IN 75)",  tag:"NO AR",        url:"https://estudar-ia.github.io/tabela-nutricional.html"},
+      {nome:"Rotulagem frontal — lupa",            tag:"alerta",     url:""},
+      {nome:"Alegações: fonte, rico, zero",        tag:"checagem",   url:""},
+      {nome:"Porção e medida caseira",             tag:"g / mL",     url:""}
+    ]
+  },
+  {
+    area:"Processos térmicos", icone:"calor",
+    programas:[
+      {nome:"Cálculo de pasteurizador a placas",   tag:"no ar",      url:"https://script.google.com/macros/s/AKfycbw-Uo6j3wSmi-joiF5Fi20SmVhzfBRjutgwUvzSHnWqIBIcIVWLzy91Yw4a_BUA8Zkg/exec"},
+      {nome:"Cálculo de F₀ e letalidade",          tag:"NO AR",        url:"https://script.google.com/macros/s/AKfycbw7D0qgZu_5XTwDZ-dfat-wi8EfpIh3daROlxFPlthH6qWTDpZxYUIAAQ3u6HzdG9Z61w/exec"},
+      {nome:"Parâmetros D, z e redução decimal",   tag:"NO AR",        url:"https://script.google.com/macros/s/AKfycbw7D0qgZu_5XTwDZ-dfat-wi8EfpIh3daROlxFPlthH6qWTDpZxYUIAAQ3u6HzdG9Z61w/exec"},
+      {nome:"Penetração de calor (método de Ball)",tag:"fh / jh",    url:""},
+      {nome:"Unidades de pasteurização (UP)",      tag:"UP",         url:""},
+      {nome:"Carta psicrométrica interativa",      tag:"NO AR",         url:"https://script.google.com/macros/s/AKfycbzhDfWoMUl_uEGssaRtAnfYRxf2nIOUxqWBDQoa54jeu6QoZ-tcpk3KHH-CuIMGuUZM1Q/exec"},
+      {nome:"Letalidade a partir de termopar",     tag:"cole dados", url:""}
+    ]
+  },
+  {
+    area:"Conservação de alimentos", icone:"conservacao",
+    programas:[
+      {nome:"Comparativo dos métodos de conservação", tag:"no ar",   url:"https://script.google.com/macros/s/AKfycbz2JnYD5FbFf84Lf3C7_v2b80IoqTWzF5XrEWrbNLgqyKEivAYo-KEaJHHO0hurrNcmoQ/exec"},
+      {nome:"Diagrama decisório dos métodos",      tag:"decisão",    url:""},
+      {nome:"Vida de prateleira acelerada (científico)", tag:"NO AR",  url:"https://script.google.com/macros/s/AKfycbz5jxH1ySDhlYd5ZsDnm0VtWsvmIYti6UUHiQUXk-HNSNHVWRHjPoVFLoXVT538_B7Y/exec"},
+      {nome:"Vida de prateleira acelerada (simplificado/empírico)",   tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbyvPzIvAaTJHjdH_6hSikH4kYtOlhal_VzbeOnPduE6jC6BRB6yyY9ZhCHkaUpZr6KQ9g/exec"},
+       {nome:"Histórico térmico: estimativa da validade com oscilação de temperatura",   tag:"NO AR", url:"https://script.google.com/macros/s/AKfycby-0VF4-vMVhJOJ1KGUMFjvyKNA0aNNDoPPVyasrBaXT4SrjmpOqsUvJbDHbWETHBnj/exec"}
+    ]
+  },
+/* 🔴 INÍCIO DA ÚNICA INSERÇÃO — ANÁLISE SENSORIAL 🔴 */
+  {
+    area:"Análise Sensorial", icone:"lab",
+    programas:[
+      {nome:"Programa para análise sensorial (faça sua análise on-line, com tabulação de dados; permite fazer análise com preenchimento pelo celular)", tag:"NO AR", url:"https://sites.google.com/view/analisesensorial", alvo:"_top"},
+       {nome:"Programa para análise de cor (L*a*b*)", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbyuE4hEMAJlhcY9Sbqs3aVJ59Bttd3cE3naAwJhmz3oFW5y0xDkID-JR7SCNZ2CxKjhPg/exec", alvo:"_top"}
+    ]
+  },
+/* 🔴 FIM DA ÚNICA INSERÇÃO — ANÁLISE SENSORIAL 🔴 */
+  {
+    area:"Laboratório e físico-química", icone:"lab",
+    programas:[
+      {nome:"Análise microbiológica: plano, métodos, placas e meios", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbwDpjhCSISfUQLnm9HDJ92OdlYGnVPj44WK0-vznUy2fDS4SQIdNmQBvXOjpiSsxPB20w/exec?p=micro"},
+      {nome:"Preparo e diluição de soluções",      tag:"M / N / %",  url:""},
+      {nome:"Acidez titulável",                    tag:"°D / %",     url:""},
+      {nome:"Conversor °Brix ↔ densidade ↔ °Bé",   tag:"conversão",  url:""},
+      {nome:"Umidade base seca e base úmida",      tag:"%",          url:""},
+      {nome:"Balanço de massa em evaporação",      tag:"kg/h",       url:""},
+      {nome:"Índice de acidez e peróxidos",        tag:"meq/kg",     url:""}
+    ]
+  },
+  {
+    area:"Panificação e confeitaria", icone:"pao",
+    programas:[
+      {nome:"Farinha e Biscoito: aptidão da farinha, processo e defeitos", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbyPPYFtlRV-fIKGVJvgcL36H1uZWqVkos5s55bgKnUhGAw_zrjkQ7OmK8r4KxIrf7JV/exec?p=biscoito"},
+      {nome:"Percentual do padeiro",               tag:"%",          url:""},
+      {nome:"Temperatura da água da massa",        tag:"°C",         url:""},
+      {nome:"Conversão de receita por forma",      tag:"escala",     url:""}
+    ]
+  },
+  {
+    area:"Balas e confeitos", icone:"bala",
+    programas:[
+      {nome:"Balanço de formulação de bala mastigável",     tag:"NO AR",      url:"https://script.google.com/macros/s/AKfycbzn5i6rlJQB8Bs-9IHYRYNhAkiR7BBfiekTasWSoKdiN7qjG7A26orQOvzWbx3qCbzFYg/exec"},
+      {nome:"Ponto de cozimento: temperatura × °Brix", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbzn5i6rlJQB8Bs-9IHYRYNhAkiR7BBfiekTasWSoKdiN7qjG7A26orQOvzWbx3qCbzFYg/exec?p=ponto"},
+      {nome:"Inversão da sacarose: pH × temperatura", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbzn5i6rlJQB8Bs-9IHYRYNhAkiR7BBfiekTasWSoKdiN7qjG7A26orQOvzWbx3qCbzFYg/exec?p=inversao"},
+      {nome:"Goma de pectina: pH, °Brix e dosagem", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbzn5i6rlJQB8Bs-9IHYRYNhAkiR7BBfiekTasWSoKdiN7qjG7A26orQOvzWbx3qCbzFYg/exec?p=pectina"},
+      {nome:"Goma de amido: água, cozimento e secagem", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbzn5i6rlJQB8Bs-9IHYRYNhAkiR7BBfiekTasWSoKdiN7qjG7A26orQOvzWbx3qCbzFYg/exec?p=amido"},
+      {nome:"Bala sem açúcar: polióis e edulcorantes", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbzn5i6rlJQB8Bs-9IHYRYNhAkiR7BBfiekTasWSoKdiN7qjG7A26orQOvzWbx3qCbzFYg/exec?p=semacucar"},
+      {nome:"Custo de formulação de balas", tag:"NO AR", url:"https://script.google.com/macros/s/AKfycbzn5i6rlJQB8Bs-9IHYRYNhAkiR7BBfiekTasWSoKdiN7qjG7A26orQOvzWbx3qCbzFYg/exec?p=custo"}
+    ]
+  },
+  {
+    area:"Bebidas", icone:"bebida",
+    programas:[
+      {nome:"Correção de °Brix e ratio de sucos",  tag:"NO AR",  url:"https://script.google.com/macros/s/AKfycbxvuS5rgIxAN_db0jaqhM5UbsKiVbEmpoFrLxjzDrrMPZARNVjot-ahMKQ6P2i2GzcB/exec"},
+      {nome:"Formulação de suco, néctar e refrescos",                  tag:"NO AR",      url:"https://script.google.com/macros/s/AKfycbxvuS5rgIxAN_db0jaqhM5UbsKiVbEmpoFrLxjzDrrMPZARNVjot-ahMKQ6P2i2GzcB/exec"},
+      {nome:"Blend de polpas e néctares",          tag:"mistura",    url:""}
+    ]
+  },
+  {
+    area:"Qualidade e BPF", icone:"qualidade",
+    programas:[
+      {nome:"Cloro para sanitização: dosagem, pH e monitoramento", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=cloro"},
+      {nome:"CIP: circuito, receita, TACT e custo", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=cip"},
+      {nome:"Plano de amostragem (ICMSF) e contraprova", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=amostragem"},
+      {nome:"Custo de formulação e ficha técnica", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=custo"},
+      {nome:"Checklist de BPF com nota e plano de ação", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=checklist"},
+      {nome:"APPCC: perigos, árvore decisória e PCCs", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=appcc"},
+      {nome:"Sanitizantes além do cloro, com embalagem", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=sanitizantes"},
+      {nome:"Controle de alérgenos: mapa e sequenciamento", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=alergenos"},
+      {nome:"Rastreabilidade e recolhimento (mock recall)", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=rastreio"},
+      {nome:"Controle integrado de pragas: croqui e tendência", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=pragas"},
+      {nome:"Calibração de termômetros e balanças", tag:"NO AR",
+       url:"https://script.google.com/macros/s/AKfycbxEAcjOYFHpQfvGPqbNVbkj5HddOOBaF6x-nQ6bAq0y-B5XKO2liyWMxK6n9e-l8qcN/exec?p=calibracao"},
+      {nome:"Estimativa de vida útil",             tag:"dias",       url:""},
+      {nome:"Controle de temperatura da câmara",   tag:"°C",         url:""}
+    ]
+  },
+  {
+    area:"Programas para estudos", icone:"estudo",
+    programas:[
+      {nome:"Questões para estudos (ENADE)",       tag:"no ar",      url:"https://script.google.com/macros/s/AKfycbyoSL3c2SYpESB5H3ZcdX8m-bDHSSF1s7Ra758r_qdfFhY8sRaBKJ47c60xdGBftPpA/exec"},
+       {nome:"Avalie seus conhecimentos usando IA",   tag:"NO AR",         url:"https://miguelmeirelles-oss.github.io/indice-profundidade/"}
+    ]
+  }
+];
+
+const ICONES = {
+  carne:'<path d="M4 20c-2-3 0-7 3-9 3-2 4-6 8-8 4-2 8 2 6 6-2 4-5 4-7 7-2 3-6 6-10 4Z"/><circle cx="9" cy="14" r="2"/>',
+  leite:'<path d="M9 3h6l-1 3v2l3 5v9H7v-9l3-5V6L9 3Z"/><path d="M7 15h10"/>',
+  rotulo:'<path d="M3 5h18v14H3z"/><path d="M7 9h10M7 13h6"/>',
+  calor:'<path d="M12 3c3 4 1 5 1 7a3 3 0 1 1-6 0c0-1 .4-2 1-3"/><path d="M4 21h16"/><path d="M17 8c2 3 3 5 3 7"/>',
+  lab:'<path d="M9 3v6L4 19a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L15 9V3"/><path d="M8 3h8M7 15h10"/>',
+  pao:'<path d="M4 10c0-3 4-5 8-5s8 2 8 5l-2 9H6l-2-9Z"/><path d="M9 9v9M15 9v9"/>',
+  bebida:'<path d="M5 4h14l-6 8v7h3M11 19H8"/>',
+  qualidade:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+  conservacao:'<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/><circle cx="12" cy="12" r="9"/>',
+  bala:'<rect x="8" y="8" width="8" height="8" rx="4"/><path d="M8 12 3 8v8l5-4ZM16 12l5-4v8l-5-4Z"/>',
+  estudo:'<path d="M3 6.5 12 3l9 3.5L12 10 3 6.5Z"/><path d="M6 9v5c0 2 3 3.5 6 3.5s6-1.5 6-3.5V9"/><path d="M21 6.5V13"/>'
+};
+
+const grade = document.getElementById('grade');
+const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chips = document.getElementById('chips');
+const busca = document.getElementById('busca');
+const vazio = document.getElementById('vazio');
+
+function montar(){
+grade.innerHTML = ''; chips.innerHTML = '';
+CATALOGO.forEach(c=>{
+  const art = document.createElement('article');
+  art.className = 'cartao';
+  art.dataset.area = c.area;
+  art.innerHTML =
+    '<div class="cartao-topo">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICONES[c.icone]||ICONES.estudo) + '</svg>' +
+      '<h2>' + escH(c.area) + '</h2>' +
+      '<span class="contagem">' + String(c.programas.length).padStart(2,'0') + '</span>' +
+    '</div>' +
+    '<ul>' + c.programas.map(p=>{
+      const busca = escH(semAcento(p.nome + ' ' + c.area + ' ' + p.tag));
+      const seta = '<svg class="seta" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+      return /^https:\/\//.test(p.url || '')
+        ? '<li><a class="item" href="' + escH(p.url) + '" target="' + (p.alvo === '_top' ? '_top' : '_blank') + '" rel="noopener" data-b="' + busca + '"><span class="nome">' + escH(p.nome) + '</span><span class="tag">' + escH(p.tag) + '</span>' + seta + '</a></li>'
+        : '<li><span class="item breve" data-b="' + busca + '"><span class="nome">' + escH(p.nome) + '</span><span class="tag">em breve</span></span></li>';
+    }).join('') + '</ul>';
+  grade.appendChild(art);
+});
+
+['Todas'].concat(CATALOGO.map(c=>c.area)).forEach((rot,i)=>{
+  const b = document.createElement('button');
+  b.className='chip'; b.textContent=rot; b.type='button';
+  b.setAttribute('aria-pressed', i===0 ? 'true' : 'false');
+  b.onclick = ()=>{
+    Array.from(chips.children).forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    filtrar();
+  };
+  chips.appendChild(b);
+});
+
+const totalItens = CATALOGO.reduce((s,c)=>s+c.programas.length,0);
+const noAr = CATALOGO.reduce((s,c)=>s+c.programas.filter(p=>/^https:\/\//.test(p.url || '')).length,0);
+document.getElementById('total').textContent = totalItens;
+document.getElementById('noar').textContent = noAr;
+filtrar();
+}
+
+function filtrar(){
+  const termo = semAcento(busca.value.trim());
+  const ativa = Array.from(chips.children).find(c=>c.getAttribute('aria-pressed')==='true').textContent;
+  let visiveis = 0, cartoes = 0;
+  document.querySelectorAll('.cartao').forEach(cart=>{
+    const okArea = ativa==='Todas' || cart.dataset.area===ativa;
+    let achou = 0;
+    cart.querySelectorAll('.item').forEach(it=>{
+      const bate = okArea && (!termo || it.dataset.b.indexOf(termo) > -1);
+      it.parentElement.style.display = bate ? '' : 'none';
+      if(bate) achou++;
+    });
+    cart.style.display = achou ? '' : 'none';
+    if(achou){cartoes++; visiveis += achou;}
+  });
+  document.getElementById('visiveis').textContent = visiveis;
+  vazio.style.display = cartoes ? 'none' : 'block';
+  avisarAltura();
+}
+busca.addEventListener('input', filtrar);
+montar();   // na hora, com a lista reserva
+
+/* lista única: se abrir e for diferente, redesenha (a busca digitada continua valendo) */
+(function(){
+  const valida = l => Array.isArray(l) && l.length && l.every(c => c && typeof c.area === 'string' && Array.isArray(c.programas) && c.programas.every(p => p && typeof p.nome === 'string'));
+  const ctl = window.AbortController ? new AbortController() : null;
+  if(ctl) setTimeout(() => ctl.abort(), 8000);
+  fetch(LISTA_UNICA_URL + '?d=' + new Date().toISOString().slice(0, 13), ctl ? {signal: ctl.signal} : {})
+    .then(r => r.ok ? r.json() : null)
+    .then(j => {
+      if(!j || !valida(j.catalogo) || JSON.stringify(j.catalogo) === JSON.stringify(CATALOGO)) return;
+      CATALOGO = j.catalogo; montar();
+    })
+    .catch(() => {});   // sem a lista única: fica a reserva
+})();
+
+document.getElementById('carimbo').textContent =
+  'atualizado em ' + new Date().toLocaleDateString('pt-BR');
+
+function avisarAltura(){
+  try{ window.parent.postMessage({tipo:'altura', altura:document.documentElement.scrollHeight}, '*'); }catch(e){}
+}
+window.addEventListener('load', avisarAltura);
+
+/* ==================================================================
+   AVISO DE RESPONSABILIDADE
+   Todo link so abre depois que a pessoa clica em "Concordo".
+   ================================================================== */
+const veu = document.getElementById('veu');
+const caixa = document.getElementById('aviso');
+const destino = document.getElementById('destino');
+let pendente = null, focoAnterior = null;
+
+document.addEventListener('click', function(ev){
+  const link = ev.target.closest('a.item');
+  if(!link) return;
+  ev.preventDefault();
+  const nomePrograma = link.querySelector('.nome').textContent;
+  const areaPrograma = link.closest('.cartao').dataset.area;
+  pendente = { url: link.getAttribute('href'), alvo: link.getAttribute('target') || '_blank',
+               programa: nomePrograma, area: areaPrograma };
+  focoAnterior = link;
+  destino.innerHTML = 'Programa escolhido: <strong>' + nomePrograma + '</strong>';
+
+  /* a caixa aparece na altura do clique, para nao cair fora da area visivel */
+  veu.style.height = document.documentElement.scrollHeight + 'px';
+  veu.style.display = 'block';
+  const alturaCaixa = caixa.offsetHeight;
+  const y = (ev.pageY || window.scrollY + 100) - alturaCaixa / 2;
+  const maximo = document.documentElement.scrollHeight - alturaCaixa - 16;
+  caixa.style.top = Math.max(16, Math.min(y, maximo)) + 'px';
+
+  document.getElementById('concordo').focus();
+});
+
+function fecharAviso(){
+  veu.style.display = 'none';
+  pendente = null;
+  if(focoAnterior) focoAnterior.focus();
+}
+
+document.getElementById('cancelar').addEventListener('click', fecharAviso);
+
+document.getElementById('concordo').addEventListener('click', function(){
+  if(!pendente) return;
+  const alvo = pendente.alvo;
+  const url = pendente.url;
+  registrarAcesso(pendente.programa, pendente.area);
+  fecharAviso();
+  if(alvo === '_top'){ window.open(url, '_top'); }
+  else { window.open(url, '_blank', 'noopener'); }
+});
+
+/* ==================================================================
+   Envia o acesso para a planilha via Apps Script.
+   Nao bloqueia a abertura do programa: se falhar, o usuario nem percebe.
+   ================================================================== */
+const ultimoEnvio = {};
+
+function registrarAcesso(programa, area){
+  if(!REGISTRO_URL || !programa) return;
+
+  /* evita contar duas vezes o mesmo clique acidental (duplo clique) */
+  const agora = Date.now();
+  if(ultimoEnvio[programa] && agora - ultimoEnvio[programa] < 3000) return;
+  ultimoEnvio[programa] = agora;
+
+  const dados = {
+    programa: programa,
+    area: area || '',
+    dispositivo: window.matchMedia('(max-width:640px)').matches ? 'celular' : 'computador',
+    idioma: navigator.language || '',
+    origem: document.referrer || ''
+  };
+  const corpo = JSON.stringify(dados);
+
+  try{
+    if(navigator.sendBeacon){
+      const ok = navigator.sendBeacon(REGISTRO_URL, new Blob([corpo], {type:'text/plain;charset=UTF-8'}));
+      if(ok) return;
+    }
+  }catch(e){}
+
+  try{
+    fetch(REGISTRO_URL, {
+      method:'POST', mode:'no-cors', keepalive:true,
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body: corpo
+    }).catch(function(){ pingImagem(dados); });
+  }catch(e){
+    pingImagem(dados);
+  }
+}
+
+/* ultimo recurso: requisicao GET disfarcada de imagem, sem CORS */
+function pingImagem(dados){
+  try{
+    const q = Object.keys(dados).map(function(k){
+      return encodeURIComponent(k) + '=' + encodeURIComponent(dados[k]);
+    }).join('&');
+    new Image().src = REGISTRO_URL + '?' + q + '&t=' + Date.now();
+  }catch(e){}
+}
+
+veu.addEventListener('click', function(ev){ if(ev.target === veu) fecharAviso(); });
+document.addEventListener('keydown', function(ev){
+  if(ev.key === 'Escape' && veu.style.display === 'block') fecharAviso();
+});
+</script>
+</body>
+</html>
