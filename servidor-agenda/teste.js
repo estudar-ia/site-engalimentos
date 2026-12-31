@@ -12,7 +12,8 @@ const Calendar = { Events: {
   get: (ag, id) => { const v = todos().concat(bd).find(v => v.id === id); if (!v) throw new Error('404'); return v; },
   remove: (ag, id) => { bd = bd.filter(v => v.id !== id && !(id.startsWith(v.id + '_') && !v.recurrence)); }
 } };
-const c = { Calendar, console: { error() {}, log() {} }, Utilities: { formatDate: (d, t, m) => f(d, m) }, CacheService: { getScriptCache: () => ({ get: k => cache[k], put: (k, v) => { cache[k] = v; } }) }, LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) }, ContentService: { MimeType: {}, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) } };
+const prop = {};
+const c = { PropertiesService: { getScriptProperties: () => ({ getProperty: k => prop[k] || null, setProperty: (k, v) => { prop[k] = v; } }) }, Calendar, console: { error() {}, log() {} }, Utilities: { formatDate: (d, t, m) => f(d, m) }, CacheService: { getScriptCache: () => ({ get: k => cache[k], put: (k, v) => { cache[k] = v; } }) }, LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) }, ContentService: { MimeType: {}, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) } };
 vm.createContext(c); vm.runInContext(fs.readFileSync(path.join(__dirname, 'Codigo.js'), 'utf8'), c);
 const dia = n => f(new Date(Date.now() + n * DIA), 'yyyy-MM-dd'), h = (n, a, b) => ({ a: dia(n) + 'T' + a, b: dia(n) + 'T' + b });
 const base = { acao: 'reservar', lab: 'animal', nome: 'Maria', email: 'Maria@x.com', fim: 'pH', prof: 'Miguel', n: 2 };
@@ -32,5 +33,13 @@ t('cancela só com o e-mail certo', () => { res([h(3, '08:00', '09:00')]); const
 t('cancelar todas as semanas', () => { res([h(3, '08:00', '09:00')], { vezes: 3 }); assert(post({ acao: 'cancelar', lab: 'animal', id: bd[0].id + '_1', email: 'maria@x.com', todas: true }).ok); assert.equal(bd.length, 0); });
 t('aula posta à mão não sai pelo site', () => { bd.push({ id: 'aula', summary: 'Aula embalagens', start: { dateTime: h(3, '09:00').a + ':00' }, end: { dateTime: dia(3) + 'T11:00:00' }, attendees: [{ email: 'a@b.c' }] }); assert(!post({ acao: 'cancelar', lab: 'animal', id: 'aula', email: 'a@b.c' }).ok); assert.equal(ver().resultado.blocos[0].aula, true); });
 t('chute de e-mail tem limite', () => { res([h(3, '08:00', '09:00')]); let r; for (let i = 0; i < 7; i++) r = post({ acao: 'cancelar', lab: 'animal', id: bd[0].id, email: i + '@x.com' }); assert(/Muitas/.test(r.erro)); });
+t('plataforma: só com o segredo; projeto e e-mail certos', () => {
+  const S = 'a'.repeat(64), pede = o => post({ acao: 'daplataforma', segredo: S, de: dia(0), ate: dia(60), ...o });
+  assert(!pede({ email: 'maria@x.com' }).ok, 'antes de ligar, recusa'); assert(!post({ acao: 'parear', segredo: 'curto' }).ok); assert(post({ acao: 'parear', segredo: S }).ok); assert(post({ acao: 'parear', segredo: S }).ok); assert(!post({ acao: 'parear', segredo: 'b'.repeat(64) }).ok, 'ninguém troca o segredo');
+  res([h(3, '08:00', '09:00')], { segredo: S, projeto: 'PJ1' }); res([h(4, '08:00', '09:00')], { email: 'joao@x.com', segredo: 'errado', projeto: 'PJ1' });
+  const m = pede({ email: 'MARIA@x.com' }).resultado; assert.equal(m.filter(x => x.lab === 'animal').length, 1); assert.equal(m[0].projeto, 'PJ1'); assert.equal(m[0].meu, true); assert(!/@/.test(JSON.stringify(m)), 'sem e-mail');
+  const p = pede({ email: 'z@x.com', projetos: ['PJ1'] }).resultado.filter(x => x.lab === 'animal'); assert.equal(p.length, 1, 'projeto sem o segredo certo não vale'); assert.equal(p[0].meu, false);
+  assert.equal(pede({ todas: true }).resultado.filter(x => x.lab === 'animal' && x.email).length, 2); assert(!pede({}).ok); assert(!pede({ email: 'maria@x.com', segredo: 'x' }).ok); assert(!pede({ todas: true, segredo: undefined }).ok);
+});
 let ruim = 0; T.forEach(([n, g]) => { bd = []; papel = 'owner'; falha = 0; cache = {}; try { g(); console.log('ok   ' + n); } catch (e) { ruim++; console.log('ERRO ' + n + ': ' + e.message); } });
 console.log((T.length - ruim) + ' de ' + T.length); process.exit(ruim ? 1 : 0);

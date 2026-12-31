@@ -6,7 +6,7 @@ const LABS = {
 };
 const FERIADOS = 'pt.brazilian#holiday@group.v.calendar.google.com';
 const TZ = 'America/Sao_Paulo', FUSO = '-03:00', ABRE = 420, FECHA = 1320, MIN = 60000, DIA = 86400000;
-const SITES = ['https://estudar-ia.github.io/site-engalimentos/', 'https://www.engalimentos.com.br/', 'https://engalimentos.com.br/'];
+const SITES = ['https://www.engalimentos.com.br/', 'https://engalimentos.com.br/'];
 
 function doGet(e) { return responder_(function () { return ver_(e.parameter || {}); }); }
 function doPost(e) {
@@ -14,6 +14,8 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
     if (d.acao === 'reservar') return reservar_(d);
     if (d.acao === 'cancelar') return cancelar_(d);
+    if (d.acao === 'parear') return parear_(d);
+    if (d.acao === 'daplataforma') { plataforma_(d); return daPlataforma_(d); }
     throw new Error('Ação desconhecida.');
   });
 }
@@ -52,6 +54,30 @@ function ver_(p) {
   return { blocos: blocos, notas: notas, grava: l.papel === 'owner' || l.papel === 'writer' };
 }
 
+// O Aula por IA fala com este programa de servidor para servidor, com um segredo que os dois guardam nas propriedades
+// (nunca no código). O primeiro pedido define o segredo; depois disso ninguém troca por aqui.
+function parear_(d) {
+  const s = String(d.segredo || ''), p = PropertiesService.getScriptProperties(); if (!/^[0-9a-f]{64}$/.test(s)) throw aviso_('Pedido inválido.');
+  const trava = LockService.getScriptLock(); trava.waitLock(10000);
+  try { const ja = p.getProperty('PLATAFORMA'); if (ja && ja !== s) throw aviso_('Já está ligado a outra chave.'); if (!ja) p.setProperty('PLATAFORMA', s); return { ligado: true }; } finally { trava.releaseLock(); }
+}
+function ehPlataforma_(d) { const s = PropertiesService.getScriptProperties().getProperty('PLATAFORMA'); return !!s && String(d.segredo || '') === s; }
+function plataforma_(d) { if (!ehPlataforma_(d)) throw aviso_('Pedido inválido.'); }
+// reservas feitas pelo site ou pela plataforma, nos dois laboratórios: de quem tem o e-mail, dos projetos pedidos ou (todas) do período
+function daPlataforma_(d) {
+  const de = ms_(txt_(d.de, 10) + 'T00:00'), ate = ms_(txt_(d.ate, 10) + 'T00:00'), email = txt_(d.email, 120).toLowerCase(), pj = (Array.isArray(d.projetos) ? d.projetos : []).map(String), out = [];
+  if (!(ate > de && ate - de <= 400 * DIA) || (!email && !pj.length && d.todas !== true)) throw aviso_('Pedido inválido.');
+  Object.keys(LABS).forEach(function (k) {
+    eventos_(LABS[k].agenda, de, ate).forEach(function (v) {
+      if (!doSite_(v)) return; const t = trecho_(v), dono = String(v.attendees[0].email).toLowerCase(), p = String(((v.extendedProperties || {}).private || {}).projeto || ''), meu = !!email && dono === email;
+      if (!d.todas && !meu && !(p && pj.indexOf(p) >= 0)) return;
+      const o = { lab: k, nomeLab: LABS[k].nome, id: v.id, ini: t.a, fim: t.b, quem: txt_(String(v.summary || '').replace(/^[^\p{L}\p{N}]+/u, ''), 80), atividade: finalidade_(v), rep: !!v.recurringEventId, projeto: p, meu: meu };
+      if (d.todas) o.email = dono; out.push(o);
+    });
+  });
+  return out.sort(function (a, b) { return a.ini - b.ini; });
+}
+
 function limite_(chave, max, seg) { const c = CacheService.getScriptCache(), n = Number(c.get(chave) || 0) + 1; if (n > max) throw aviso_('Muitas tentativas seguidas. Espere um pouco e tente de novo.'); c.put(chave, String(n), seg); }
 
 function reservar_(d) {
@@ -83,6 +109,7 @@ function reservar_(d) {
           summary: '🔬 ' + nome, description: 'Responsável: ' + nome + '\nProfessor: ' + prof + '\nPessoas: ' + n + '\nFinalidade: ' + fim + '\n\nPara cancelar, abra ' + base + lab.pagina + ' e clique na sua reserva.', location: lab.nome,
           start: { dateTime: local_(h.a) + ':00', timeZone: TZ }, end: { dateTime: local_(h.b) + ':00', timeZone: TZ }, attendees: [{ email: email }], guestsCanInviteOthers: false, guestsCanSeeOtherGuests: false
         };
+        if (/^\w{3,40}$/.test(String(d.projeto || '')) && ehPlataforma_(d)) ev.extendedProperties = { private: { projeto: String(d.projeto) } };
         if (vezes > 1) { ev.recurrence = ['RRULE:FREQ=WEEKLY;COUNT=' + vezes]; if (h.fora.length) ev.recurrence.push('EXDATE;TZID=' + TZ + ':' + h.fora.map(function (a) { return local_(a).replace(/[-:]/g, '') + '00'; }).join(',')); }
         feitos.push(Calendar.Events.insert(ev, lab.agenda, { sendUpdates: 'all' }).id);
       });

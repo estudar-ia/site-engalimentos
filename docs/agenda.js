@@ -1,7 +1,10 @@
 // Agenda dos laboratórios: um calendário só, clica no horário livre e reserva. Dados: servidor-agenda/Codigo.js
+// O MESMO arquivo é usado dentro do Aula por IA (site/laboratorio-agenda.js, cópia idêntica): lá window.AGENDA_CONTA traz a conta logada,
+// e então nome e e-mail não são pedidos e a reserva vai pelo servidor da plataforma. Mudou aqui? Copie para lá.
 (function () {
   var R = document.getElementById('agendaLab'); if (!R) return;
   var URL_S = window.AGENDA_TESTE || 'https://script.google.com/macros/s/AKfycbwPdlk9097Aq3YOPRv2eI4cIxRHwp77JTdROTpFdw3OVQ2pYq65whhe-q4Dhwc2kqFx/exec';
+  var CT = window.AGENDA_CONTA || null, projeto = CT && CT.projeto || '';
   var LAB = R.dataset.lab, INI = 420, FIM = 1320, SEMS = 26;
   var DN = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], MESL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   var estreita = matchMedia('(max-width:860px)'), sem = 0, dia = new Date().getDay(), sel = [], seq = 0, rep = false, vezes = 4, erros = {}, tela = 'reserva', vista = 'mes', mes = 0, alvo = null, ocupado = false;
@@ -123,33 +126,42 @@
       var fora = [], tot = 0, falta = {}; sel.forEach(function (o) { for (var w = 0; w < vezes; w++) { if (!sabe(o.s + w)) falta[parte(o.s + w)] = 1; if (choque(o, o.s + w)) { var y = dt(o.s + w, o.d); fora.push(y.getDate() + '/' + (y.getMonth() + 1)); } else tot++; } }); falta = Object.keys(falta); falta.forEach(function (k) { if (!erroG.textContent) carregar(+k); });
       P.appendChild(el('p', 'ag-nota', falta.length ? 'Conferindo as próximas semanas…' : tot + ' reservas no total.' + (fora.length ? ' Ficam de fora os dias já ocupados: ' + fora.join(', ') + '.' : ' Todas as semanas estão livres.')));
     }
-    P.appendChild(campo('nome', 'Seu nome', 'text', '', 'name')); P.appendChild(campo('email', 'Seu e-mail', 'email', '', 'email')); P.appendChild(campo('fim', 'O que vai fazer', 'text', 'Ex.: ' + (LAB === 'vegetal' ? 'geleia de goiaba' : 'análise de pH em carne'))); var q = el('div', 'ag-par'); q.appendChild(campo('prof', 'Professor responsável')); q.appendChild(campo('n', 'Pessoas', 'number')); P.appendChild(q);
+    if (CT) contaP(); else { P.appendChild(campo('nome', 'Seu nome', 'text', '', 'name')); P.appendChild(campo('email', 'Seu e-mail', 'email', '', 'email')); } P.appendChild(campo('fim', 'O que vai fazer', 'text', 'Ex.: ' + (LAB === 'vegetal' ? 'geleia de goiaba' : 'análise de pH em carne'))); var q = el('div', 'ag-par'); q.appendChild(campo('prof', 'Professor responsável')); q.appendChild(campo('n', 'Pessoas', 'number')); P.appendChild(q);
     var mel = el('input', 'ag-mel'); mel.id = 'ag_site2'; mel.tabIndex = -1; mel.autocomplete = 'off'; mel.setAttribute('aria-hidden', 'true'); P.appendChild(mel);
     var b = bt('ag-ok', ocupado ? 'Reservando…' : 'Reservar', enviar); b.disabled = ocupado; P.appendChild(b); var eg = el('p', 'ag-erro', erros.geral || ''); eg.setAttribute('aria-live', 'polite'); P.appendChild(eg);
     var n = el('p', 'ag-nota', 'Você recebe o convite no e-mail e na sua agenda Google. O nome e a atividade aparecem no calendário; o e-mail, não.'); n.style.marginTop = '10px'; P.appendChild(n);
   }
-  function mandar(o) { o.lab = LAB; return fetch(URL_S, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw { aviso: r.erro }; return r.resultado; }); }
+  // com conta: quem reserva e, se quiser, para qual projeto
+  function contaP() {
+    P.appendChild(el('p', 'ag-nota', CT.nome ? 'Reservando como ' + CT.nome + '.' : 'A reserva sai no nome da sua conta.')); if (!CT.projetos.length) return;
+    var l = el('label', 'ag-c', 'É para um projeto?'), s = el('select', 'ag-proj'); s.id = 'ag_projeto'; [{ id: '', titulo: 'Não, é outra atividade' }].concat(CT.projetos).forEach(function (p) { var o = el('option', '', p.titulo); o.value = p.id; if (p.id === projeto) o.selected = true; s.appendChild(o); });
+    s.onchange = function () { projeto = s.value; painel(); }; l.appendChild(s); P.appendChild(l); if (projeto) P.appendChild(el('p', 'ag-nota', 'Aparece no projeto e na agenda de toda a equipe.'));
+  }
+  function mandar(o) { o.lab = LAB; if (CT) return CT.mandar(o); return fetch(URL_S, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw { aviso: r.erro }; return r.resultado; }); }
   var FALHA = 'A internet falhou no meio do caminho. Veja no calendário se a mudança entrou antes de tentar de novo.';
   function atualizar() { partes = {}; tudo(); }
   var feito = null;
   function enviar() {
-    if (ocupado) return; erros = {}; if (!dados.nome.trim()) erros.nome = 'Escreva o seu nome.'; if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(dados.email.trim())) erros.email = 'Confira o seu e-mail.'; if (!dados.fim.trim()) erros.fim = 'Diga em poucas palavras.'; if (!dados.prof.trim()) erros.prof = 'Escreva o nome.'; if (!(+dados.n >= 1 && +dados.n <= 60)) erros.n = 'De 1 a 60.'; if (sel.some(function (o) { return choque(o); })) erros.geral = 'Ajuste o horário marcado em vermelho.';
+    if (ocupado) return; erros = {}; if (!CT && !dados.nome.trim()) erros.nome = 'Escreva o seu nome.'; if (!CT && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(dados.email.trim())) erros.email = 'Confira o seu e-mail.'; if (!dados.fim.trim()) erros.fim = 'Diga em poucas palavras.'; if (!dados.prof.trim()) erros.prof = 'Escreva o nome.'; if (!(+dados.n >= 1 && +dados.n <= 60)) erros.n = 'De 1 a 60.'; if (sel.some(function (o) { return choque(o); })) erros.geral = 'Ajuste o horário marcado em vermelho.';
     var mel = document.getElementById('ag_site2').value, k = ['nome', 'email', 'fim', 'prof', 'n'].filter(function (k) { return erros[k]; })[0]; if (k || erros.geral) { painel(); if (k) document.getElementById('ag_' + k).focus(); return; }
     ocupado = true; painel();
-    mandar({ acao: 'reservar', nome: dados.nome, email: dados.email, fim: dados.fim, prof: dados.prof, n: +dados.n, vezes: rep ? vezes : 1, site2: mel, base: location.href.split(/[?#]/)[0].replace(/[^/]*$/, ''), horarios: sel.map(function (o) { return { a: quando(o), b: quando({ s: o.s, d: o.d, a: o.b }) }; }) }).then(function (r) {
+    mandar({ acao: 'reservar', nome: dados.nome, email: dados.email, fim: dados.fim, prof: dados.prof, n: +dados.n, vezes: rep ? vezes : 1, projeto: projeto, site2: mel, base: location.href.split(/[?#]/)[0].replace(/[^/]*$/, ''), horarios: sel.map(function (o) { return { a: quando(o), b: quando({ s: o.s, d: o.d, a: o.b }) }; }) }).then(function (r) {
       try { localStorage.setItem('agendaDados', JSON.stringify({ nome: dados.nome, email: dados.email, prof: dados.prof })); } catch (e) { /* sem memória */ }
-      feito = { t: 'Reserva confirmada', l: sel.map(function (o) { return extenso(dt(o.s, o.d)) + ', das ' + hm(o.a) + ' às ' + hm(o.b) + (rep ? ', por ' + vezes + ' semanas' : ''); }), p: (r.fora.length ? 'Ficaram de fora, por já estarem ocupados: ' + r.fora.map(function (f) { return +f.slice(8, 10) + '/' + +f.slice(5, 7); }).join(', ') + '. ' : '') + 'O convite foi para ' + dados.email.trim() + '. Para cancelar, clique na sua reserva no calendário.' };
-      sel = []; rep = false; tela = 'pronto'; dados.fim = '';
+      feito = { t: 'Reserva confirmada', l: sel.map(function (o) { return extenso(dt(o.s, o.d)) + ', das ' + hm(o.a) + ' às ' + hm(o.b) + (rep ? ', por ' + vezes + ' semanas' : ''); }), p: (r.fora.length ? 'Ficaram de fora, por já estarem ocupados: ' + r.fora.map(function (f) { return +f.slice(8, 10) + '/' + +f.slice(5, 7); }).join(', ') + '. ' : '') + 'O convite foi para ' + (CT ? CT.email || 'o e-mail da sua conta' : dados.email.trim()) + '. Para cancelar, clique na sua reserva no calendário.' };
+      sel = []; rep = false; tela = 'pronto'; dados.fim = ''; if (CT) CT.mudou();
     }).catch(function (e) { erros.geral = e && e.aviso || FALHA; }).then(function () { ocupado = false; tudo(); if (tela === 'pronto') irPainel(); return atualizar(); });
   }
   function pronto() { P.appendChild(el('h2', '', feito.t)); feito.l.forEach(function (x) { P.appendChild(el('div', 'ag-esc', x)); }); P.appendChild(el('p', '', feito.p)); P.appendChild(bt('ag-ok', 'Fazer outra reserva', function () { tela = 'reserva'; tudo(); })); }
   function telaCancelar() {
-    P.appendChild(el('h2', '', 'Reserva de ' + alvo.t)); P.appendChild(el('p', '', extenso(new Date(alvo.dia + 'T12:00')) + ', das ' + hm(alvo.a) + ' às ' + hm(alvo.b) + (alvo.f ? '. ' + alvo.f : '') + '.')); P.appendChild(el('p', 'ag-nota', 'É sua? Para cancelar, confirme o e-mail usado na reserva. Para mudar o horário, cancele e marque outro.')); P.appendChild(campo('email', 'E-mail da reserva', 'email', '', 'email'));
+    P.appendChild(el('h2', '', 'Reserva de ' + alvo.t)); P.appendChild(el('p', '', extenso(new Date(alvo.dia + 'T12:00')) + ', das ' + hm(alvo.a) + ' às ' + hm(alvo.b) + (alvo.f ? '. ' + alvo.f : '') + '.')); 
+    if (CT && !CT.meus[alvo.id]) { P.appendChild(el('p', 'ag-nota', CT.nome ? 'Esta reserva não está na sua conta: só quem reservou pode cancelar. Usou outro e-mail? Cancele pela página do laboratório no site do curso.' : 'Conferindo as suas reservas…')); P.appendChild(bt('ag-lig', 'Voltar', function () { tela = 'reserva'; tudo(); })); return; }
+    P.appendChild(el('p', 'ag-nota', CT ? 'É a sua reserva. Para mudar o horário, cancele e marque outro.' : 'É sua? Para cancelar, confirme o e-mail usado na reserva. Para mudar o horário, cancele e marque outro.')); if (!CT) P.appendChild(campo('email', 'E-mail da reserva', 'email', '', 'email'));
+    var erC = el('p', 'ag-erro'); erC.setAttribute('aria-live', 'polite');
     var todas = null; if (alvo.rep) { var r = el('label', 'ag-rep'); todas = el('input'); todas.type = 'checkbox'; r.appendChild(todas); r.appendChild(el('span', '', 'Cancelar todas as semanas')); P.appendChild(r); }
     var b = bt('ag-ok tirar', 'Cancelar esta reserva', function () {
-      if (!dados.email.trim()) { document.getElementById('agE_email').textContent = 'Escreva o e-mail usado na reserva.'; return; }
-      b.disabled = true; b.textContent = 'Cancelando…'; mandar({ acao: 'cancelar', id: alvo.id, email: dados.email, todas: !!(todas && todas.checked) }).then(function () { feito = { t: 'Reserva cancelada', l: [], p: 'O horário voltou a ficar livre.' }; tela = 'pronto'; tudo(); return atualizar(); }).catch(function (e) { b.disabled = false; b.textContent = 'Cancelar esta reserva'; document.getElementById('agE_email').textContent = e && e.aviso || FALHA; });
-    }); P.appendChild(b); P.appendChild(bt('ag-lig', 'Voltar', function () { tela = 'reserva'; tudo(); }));
+      erC.textContent = ''; if (!CT && !dados.email.trim()) { erC.textContent = 'Escreva o e-mail usado na reserva.'; return; }
+      b.disabled = true; b.textContent = 'Cancelando…'; mandar({ acao: 'cancelar', id: alvo.id, email: dados.email, todas: !!(todas && todas.checked) }).then(function () { feito = { t: 'Reserva cancelada', l: [], p: 'O horário voltou a ficar livre.' }; tela = 'pronto'; if (CT) CT.mudou(); tudo(); return atualizar(); }).catch(function (e) { b.disabled = false; b.textContent = 'Cancelar esta reserva'; erC.textContent = e && e.aviso || FALHA; });
+    }); P.appendChild(b); P.appendChild(erC); P.appendChild(bt('ag-lig', 'Voltar', function () { tela = 'reserva'; tudo(); }));
   }
   function porLista() { if (vista === 'mes') ver(estreita.matches ? 'dia' : 'semana'); for (var s = sem; s <= Math.min(SEMS, sem + 4); s++) for (var d = (s === sem && vista === 'dia' ? dia : 0); d < 7; d++) for (var a = corte(s, d); a <= FIM - 60; a += 30) { var o = novo(s, d, a); if (o && o.b - o.a >= 60) { sem = s; dia = d; tudo(); return; } if (o) sel.pop(); } }
   function tudo() { grade(); painel(); if (!erroG.textContent) (vista === 'mes' ? semanasMes() : [sem]).forEach(function (s) { if (!sabe(s)) carregar(parte(s)); }); }
@@ -172,5 +184,6 @@
   function solta() { if (!arr) return; if (arr.nasceu && !arr.mexeu) arr.o.b = Math.min(arr.o.a + 120, limite(arr.o.s, arr.o.d, arr.o.a, arr.o)); arr = null; tudo(); }
   addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
   G.addEventListener('click', function (e) { if (tipo === 'mouse' || ocupado || !e.target.classList.contains('ag-col')) return; if (novo(sem, +e.target.dataset.d, Math.floor(min(e, e.target) / 30) * 30)) tudo(); });
+  if (CT) { CT.chegou = function () { if (!dados.prof && CT.professor) dados.prof = CT.nome; if (!ocupado && !P.contains(document.activeElement)) painel(); }; CT.recarregar = atualizar; }
   estreita.addEventListener('change', tudo); tudo();
 })();
