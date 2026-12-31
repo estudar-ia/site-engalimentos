@@ -38,3 +38,21 @@
     var ul = d.createElement('ul'); ok.forEach(function (i) { var li = d.createElement('li'), a = d.createElement('a'), p = d.createElement('p'), k = Math.max(0, sem(i.x).indexOf(ps[0]) - 60); a.href = i.u; a.textContent = i.t; p.textContent = '…' + i.x.slice(k, k + 170) + '…'; li.append(a, p); ul.append(li); }); r.after(ul);
   }).catch(function () { r.textContent = 'Não consegui buscar agora. Tente de novo.'; });
 })();
+// lembrete das horas de extensão: uma vez por visita, em qualquer página
+(function () {
+  try { if (sessionStorage.getItem('lembreteExtensao')) return; } catch (e) { return; }
+  var img = new Image(), base = (document.currentScript || {}).src || '';
+  img.alt = 'Lembre-se! Registre sua carga horária de extensão. Apenas para alunos com matrícula posterior a 2024. Enviar certificados de extensão.';
+  img.onload = function () {
+    var d = document.createElement('div'), a = document.createElement('a'), x = document.createElement('button'), antes = document.activeElement;
+    d.className = 'lembrete'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Lembrete: horas de extensão');
+    a.href = 'https://estudar-ia.github.io/extensao.html'; a.target = '_blank'; a.rel = 'noopener'; a.appendChild(img);
+    x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Fechar o lembrete');
+    var q = document.createElement('div'); q.appendChild(x); q.appendChild(a); d.appendChild(q);
+    function fecha() { d.remove(); document.removeEventListener('keydown', tecla); if (antes && antes.focus) antes.focus(); }
+    function tecla(e) { if (e.key === 'Escape') fecha(); if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === x ? a : x).focus(); } }
+    x.onclick = fecha; a.addEventListener('click', function () { setTimeout(fecha, 0); }); d.addEventListener('click', function (e) { if (e.target === d) fecha(); }); document.addEventListener('keydown', tecla);
+    document.body.appendChild(d); x.focus(); try { sessionStorage.setItem('lembreteExtensao', '1'); } catch (e) {}
+  };
+  img.src = base.replace(/site\.js.*$/, 'img/mascote-extensao.jpg');
+})();
