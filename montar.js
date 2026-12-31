@@ -1,6 +1,6 @@
 // Monta o site: conteudo/*.html + este modelo → docs/ (o que o GitHub Pages publica). Rodar: node montar.js
 const fs = require('fs'), path = require('path');
-const PROVISORIO = true;   // true = endereço provisório: pede ao Google para não listar. Virar false quando o domínio apontar para cá.
+const PROVISORIO = false;   // true = endereço provisório: pede ao Google para não listar. Virar false quando o domínio apontar para cá.
 const AREA_IA = 'https://estudar-ia.github.io/';
 const QUIZ = 'quiz';
 const MENU = [['Início', './'],
@@ -40,5 +40,10 @@ fs.writeFileSync(path.join(D, 'indice.json'), JSON.stringify(indice));
 ['copia-profa-diana', 'copia-prof-miguel', 'eng-alimentos', 'copia-prof-miguel-gradu'].forEach(function (n) { fs.writeFileSync(path.join(D, n + '.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Material didático</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=https://estudar-ia.github.io/material.html"><a href="https://estudar-ia.github.io/material.html">Abrir o material didático</a>'); });
 // cursos encerrados (31/12/2026): o endereço antigo leva à graduação
 ['tecnico-em-alimentos', 'copia-graduacao-em-engenharia-de-al'].forEach(function (n) { fs.writeFileSync(path.join(D, n + '.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Graduação em Engenharia de Alimentos</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=graduacao-em-engenharia-de-alimento"><a href="graduacao-em-engenharia-de-alimento">Graduação em Engenharia de Alimentos</a>'); });
+// domínio do site e o mapa para os buscadores
+const DOM = 'www.engalimentos.com.br';
+fs.writeFileSync(path.join(D, 'CNAME'), DOM + '\n');
+fs.writeFileSync(path.join(D, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://' + DOM + '/sitemap.xml\n');
+fs.writeFileSync(path.join(D, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + indice.map(function (i) { return '<url><loc>https://' + DOM + '/' + (i.u === './' ? '' : encodeURI(i.u)) + '</loc></url>'; }).join('\n') + '\n</urlset>\n');
 fs.writeFileSync(path.join(D, '.nojekyll'), '');
 console.log(indice.length + ' páginas montadas' + (PROVISORIO ? ' (endereço provisório)' : ''));
