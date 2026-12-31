@@ -31,7 +31,7 @@ main{padding-top:22px;padding-bottom:40px;min-height:46vh}main p{margin:0 0 6px}
 footer{background:var(--rodape);color:#fff;text-align:center;padding:34px 0;font-size:15px}
 .contraste,.contraste body{background:#000}.contraste body *{background-color:#000!important;background-image:none!important;color:#fff!important;border-color:#fff!important}.contraste body a{color:#ff0!important}.contraste img{background:#fff!important}
 @media(max-width:860px){.topo .larg{padding-top:18px;padding-bottom:18px;gap:12px}.marca{font-size:26px}.lado{width:100%}
-#abreMenu{display:block;color:#fff;background:none;border:0;font:700 17px Arial,sans-serif;padding:13px 0;width:100%;text-align:left}#itens{display:none;padding-bottom:10px;max-height:75vh;overflow:auto}#itens.aberto{display:block}#itens ul{position:static;box-shadow:none;padding-left:16px}#itens a,#itens button{padding:12px 10px}
+#abreMenu{display:block;color:#fff;background:none;border:0;font:700 17px Arial,sans-serif;padding:13px 0;width:100%;text-align:right}#itens{display:none;padding-bottom:10px;max-height:75vh;overflow:auto}#itens.aberto{display:block}#itens ul{position:static;box-shadow:none;padding-left:16px}#itens a,#itens button{padding:12px 10px}
 .faixa h1,.linha .faixa h1{font-size:24px!important}.faixa h2{font-size:20px}.caixa{padding:16px 16px;border-radius:24px}.linha>div{flex-basis:100%!important}.linha .linha>div{flex-basis:auto!important}.mapa{columns:1;padding-left:20px}.dir{text-align:center}}
 /* arranjos das páginas refeitas à mão */
 main.larg{padding-top:22px;padding-bottom:40px}hr{border:0;border-top:3px solid #0b0b0b;margin:22px 0}
