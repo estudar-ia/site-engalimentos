@@ -3,8 +3,8 @@
   var R = document.getElementById('agendaLab'); if (!R) return;
   var URL_S = window.AGENDA_TESTE || 'https://script.google.com/macros/s/AKfycbwPdlk9097Aq3YOPRv2eI4cIxRHwp77JTdROTpFdw3OVQ2pYq65whhe-q4Dhwc2kqFx/exec';
   var LAB = R.dataset.lab, INI = 420, FIM = 1320, SEMS = 26;
-  var DN = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-  var estreita = matchMedia('(max-width:860px)'), sem = 0, dia = (new Date().getDay() + 6) % 7, sel = [], seq = 0, rep = false, vezes = 4, erros = {}, tela = 'reserva', alvo = null, ocupado = false;
+  var DN = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], MESL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  var estreita = matchMedia('(max-width:860px)'), sem = 0, dia = (new Date().getDay() + 6) % 7, sel = [], seq = 0, rep = false, vezes = 4, erros = {}, tela = 'reserva', vista = 'mes', mes = 0, alvo = null, ocupado = false;
   var dados = { nome: '', email: '', fim: '', prof: '', n: '1' }, partes = {}, pedindo = {};
   try { var g0 = JSON.parse(localStorage.getItem('agendaDados') || '{}');['nome', 'email', 'prof'].forEach(function (k) { if (typeof g0[k] === 'string') dados[k] = g0[k]; }); } catch (e) { /* sem memória */ }
 
@@ -13,6 +13,12 @@
   function p2(n) { return ('0' + n).slice(-2); }
   function hm(m) { return Math.floor(m / 60) + 'h' + (m % 60 ? p2(m % 60) : ''); }
   function dt(s, d) { var x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7) + s * 7 + d); return x; }
+  // vista do mês: qual mês é (0 = o atual) e em que semana/dia da agenda cai uma data
+  function mesI() { var x = new Date(); return new Date(x.getFullYear(), x.getMonth() + mes, 1, 12); }
+  function mesDe(x) { var n = new Date(); return Math.max(0, Math.min(6, (x.getFullYear() - n.getFullYear()) * 12 + x.getMonth() - n.getMonth())); }
+  function lugar(x) { var n = Math.round((x - dt(0, 0)) / 864e5); return { s: Math.floor(n / 7), d: ((n % 7) + 7) % 7 }; }
+  function semanasMes() { var i = mesI(), f = new Date(i.getFullYear(), i.getMonth() + 1, 0, 12), a = lugar(i).s, b = lugar(f).s, l = []; for (; a <= b; a++) l.push(a); return l; }
+  function ver(v) { if (v === vista) return; if (v === 'mes') mes = mesDe(dt(sem, dia)); else if (mesDe(dt(sem, dia)) !== mes) { var p = lugar(mesI()); sem = Math.max(0, p.s); dia = p.d; } vista = v; tudo(); }
   function iso(x) { return x.getFullYear() + '-' + p2(x.getMonth() + 1) + '-' + p2(x.getDate()); }
   function extenso(x) { return DN[x.getDay()] + ', ' + x.getDate() + ' de ' + MES[x.getMonth()]; }
   function quando(o) { return iso(dt(o.s, o.d)) + 'T' + p2(Math.floor(o.a / 60)) + ':' + p2(o.a % 60); }
@@ -21,7 +27,7 @@
   // a agenda vem em pedaços de 5 semanas
   function parte(s) { return Math.floor(s / 5); }
   function carregar(p, denovo) {
-    if (p < 0 || (partes[p] && !denovo) || pedindo[p]) return pedindo[p] || Promise.resolve();
+    if (p < -1 || (partes[p] && !denovo) || pedindo[p]) return pedindo[p] || Promise.resolve();
     pedindo[p] = fetch(URL_S + '?lab=' + LAB + '&de=' + iso(dt(p * 5, 0)) + '&n=' + Date.now()).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw new Error(r.erro); partes[p] = r.resultado; aviso(''); })
       .catch(function () { aviso('Não consegui abrir a agenda. Confira a internet e recarregue a página.'); }).then(function () { delete pedindo[p]; tudo(); });
     return pedindo[p];
@@ -45,8 +51,9 @@
   // esqueleto
   var topo = el('div', 'ag-topo'), titulo = el('strong'), erroG = el('p', 'ag-aviso'), telaD = el('div', 'ag-tela'), esq = el('section'), fita = el('div', 'ag-fita'), G = el('div', 'ag-grade'), leg = el('div', 'ag-leg'), barra = el('div', 'ag-barra'), barraT = el('span'), P = el('aside', 'ag-painel');
   erroG.setAttribute('aria-live', 'polite'); esq.setAttribute('aria-label', 'Horários'); fita.setAttribute('role', 'group'); fita.setAttribute('aria-label', 'Dia');
-  var ant = bt('', '‹', function () { if (sem > 0) sem--; tudo(); }), prox = bt('', '›', function () { if (sem < SEMS) sem++; tudo(); }); ant.setAttribute('aria-label', 'Semana anterior'); prox.setAttribute('aria-label', 'Próxima semana');
-  [titulo, bt('', 'Hoje', function () { sem = 0; dia = (new Date().getDay() + 6) % 7; tudo(); }), ant, prox].forEach(function (x) { topo.appendChild(x); });
+  var ant = bt('', '‹', function () { if (vista === 'mes') mes = Math.max(0, mes - 1); else if (sem > 0) sem--; tudo(); }), prox = bt('', '›', function () { if (vista === 'mes') mes = Math.min(6, mes + 1); else if (sem < SEMS) sem++; tudo(); });
+  var bMes = bt('ag-v', 'Mês', function () { ver('mes'); }), bSem = bt('ag-v', 'Semana', function () { ver('semana'); }), vistas = el('span', 'ag-vistas'); vistas.appendChild(bMes); vistas.appendChild(bSem);
+  [titulo, bt('', 'Hoje', function () { sem = 0; mes = 0; dia = (new Date().getDay() + 6) % 7; tudo(); }), vistas, ant, prox].forEach(function (x) { topo.appendChild(x); });
   [['#fff;border:1px solid #b9c8dc', 'Livre'], ['#d5e3f7', 'Aula'], ['#e3e7ec', 'Reservado'], ['#1b7a43', 'Sua escolha']].forEach(function (x) { var s = el('span'), i = el('i'); i.style.cssText = 'background:' + x[0]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); leg.appendChild(s); });
   barra.appendChild(barraT); barra.appendChild(bt('', 'Continuar', irPainel));
   [topo, fita, G, leg, barra].forEach(function (x) { esq.appendChild(x); }); telaD.appendChild(esq); telaD.appendChild(P); R.textContent = ''; R.appendChild(erroG); R.appendChild(telaD);
@@ -54,7 +61,24 @@
   function irPainel() { P.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function pos(e, o) { e.style.top = 'calc(var(--h) * ' + (o.a - INI) / 60 + ')'; e.style.height = 'calc(var(--h) * ' + (o.b - o.a) / 60 + ' - 2px)'; }
 
+  function rotulos() {
+    var m = vista === 'mes'; ant.setAttribute('aria-label', m ? 'Mês anterior' : 'Semana anterior'); prox.setAttribute('aria-label', m ? 'Próximo mês' : 'Próxima semana'); bMes.setAttribute('aria-pressed', m); bSem.setAttribute('aria-pressed', !m); fita.style.display = m ? 'none' : '';
+    var t = sel.reduce(function (t, o) { return t + o.b - o.a; }, 0); barra.className = 'ag-barra' + (sel.length && tela === 'reserva' ? ' on' : ''); barraT.textContent = sel.length + (sel.length === 1 ? ' horário' : ' horários') + ' (' + hm(t) + ')';
+  }
+  function gradeMes() {
+    var i = mesI(), hj = iso(new Date()), ss = semanasMes(), pronto = ss.every(sabe), curto = estreita.matches, cabe = curto ? 3 : 4;
+    G.textContent = ''; G.className = 'ag-mes' + (pronto ? '' : ' espera'); titulo.textContent = pronto || erroG.textContent ? MESL[i.getMonth()] + ' de ' + i.getFullYear() : 'Abrindo a agenda…';
+    for (var k = 1; k < 8; k++) G.appendChild(el('div', 'ag-sem', DN[k % 7]));
+    ss.forEach(function (s) { for (var d = 0; d < 7; d++) (function (d) {
+      var x = dt(s, d), k = iso(x), pode = k >= hj && s <= SEMS, fora = x.getMonth() !== i.getMonth(), c = pode ? bt('', undefined, function () { sem = s; dia = d; vista = 'semana'; if (tela !== 'reserva') tela = 'reserva'; tudo(); }) : el('div');
+      c.className = 'ag-cel' + (fora ? ' fora' : '') + (k < hj ? ' foi' : '') + (k === hj ? ' hoje' : ''); c.dataset.k = k; c.appendChild(el('b', '', x.getDate())); notas(s, d).forEach(function (n) { c.appendChild(el('small', '', n)); });
+      var l = ocup(s, d).map(function (b) { return { a: b.a, b: b.b, t: b.t, c: b.aula ? ' aula' : '' }; }).concat(sel.filter(function (o) { return o.s === s && o.d === d; }).map(function (o) { return { a: o.a, b: o.b, t: 'Sua escolha', c: ' minha' }; })).sort(function (a, b) { return a.a - b.a; }), n = l.length > cabe ? cabe - 1 : l.length;
+      l.slice(0, n).forEach(function (b) { var e = el('span', 'ag-ev' + b.c, curto ? hm(b.a) + '–' + hm(b.b) : hm(b.a) + ' ' + b.t); e.title = b.t + ' (' + hm(b.a) + ' às ' + hm(b.b) + ')'; c.appendChild(e); }); if (l.length > n) c.appendChild(el('span', 'ag-mais', '+' + (l.length - n) + (curto ? '' : ' horários')));
+      if (pode) c.setAttribute('aria-label', extenso(x) + (notas(s, d).length ? ', ' + notas(s, d).join(', ') : '') + ', ' + (l.length ? l.length + (l.length === 1 ? ' horário ocupado' : ' horários ocupados') : 'livre') + '. Ver os horários'); G.appendChild(c);
+    })(d); });
+  }
   function grade() {
+    rotulos(); if (vista === 'mes') return gradeMes();
     var ds = estreita.matches ? [dia] : [0, 1, 2, 3, 4, 5, 6], a = dt(sem, 0), b = dt(sem, 6), hj = iso(new Date());
     G.textContent = ''; G.style.setProperty('--n', ds.length); G.className = 'ag-grade' + (sabe(sem) ? '' : ' espera');
     titulo.textContent = sabe(sem) || !pedindo[parte(sem)] ? a.getDate() + (a.getMonth() !== b.getMonth() ? ' de ' + MES[a.getMonth()] : '') + ' a ' + b.getDate() + ' de ' + MES[b.getMonth()] + ' de ' + b.getFullYear() : 'Abrindo a agenda…';
@@ -68,7 +92,6 @@
       G.appendChild(c);
     });
     fita.textContent = ''; for (var i = 0; i < 7; i++) (function (i) { var x = dt(sem, i), l = livre(sem, i), q = bt('', DN[x.getDay()], function () { dia = i; tudo(); }); q.setAttribute('aria-pressed', i === dia); q.setAttribute('aria-label', extenso(x) + (sabe(sem) ? ', ' + (l ? l + ' horas livres' : 'sem vaga') : '')); q.appendChild(el('b', '', x.getDate())); q.appendChild(el('small', l ? '' : 'nao', !sabe(sem) ? '…' : l ? l + 'h' : '—')); fita.appendChild(q); })(i);
-    var t = sel.reduce(function (t, o) { return t + o.b - o.a; }, 0); barra.className = 'ag-barra' + (sel.length && tela === 'reserva' ? ' on' : ''); barraT.textContent = sel.length + (sel.length === 1 ? ' horário' : ' horários') + ' (' + hm(t) + ')';
   }
   function opc(s, de, ate, v, f) { for (var m = de; m <= ate; m += 30) { var o = el('option', '', f + hm(m)); o.value = m; if (m === v) o.selected = true; s.appendChild(o); } }
   function campo(k, r, tipo, ex, ac) {
@@ -78,16 +101,16 @@
   function painel() {
     P.textContent = '';
     if (tela === 'pronto') return pronto(); if (tela === 'cancelar') return telaCancelar();
-    P.appendChild(el('h2', '', sel.length ? 'Sua reserva' : 'Escolha um horário'));
+    P.appendChild(el('h2', '', sel.length ? 'Sua reserva' : vista === 'mes' ? 'Escolha um dia' : 'Escolha um horário'));
     if (!sel.length) {
-      P.appendChild(el('p', '', estreita.matches ? 'Toque num espaço livre do dia. Dá para escolher mais de um.' : 'Clique num espaço livre ou arraste para marcar o tempo que precisa. Dá para escolher mais de um.')); P.appendChild(bt('ag-lig', 'Escolher por lista', porLista));
-      P.appendChild(el('p', 'ag-nota', 'Para cancelar, clique na sua reserva no calendário.')); return;
+      P.appendChild(el('p', '', vista === 'mes' ? (estreita.matches ? 'Toque' : 'Clique') + ' no dia para ver os horários livres e reservar.' : estreita.matches ? 'Toque num espaço livre do dia. Dá para escolher mais de um.' : 'Clique num espaço livre ou arraste para marcar o tempo que precisa. Dá para escolher mais de um.')); P.appendChild(bt('ag-lig', 'Escolher por lista', porLista));
+      P.appendChild(el('p', 'ag-nota', 'Para cancelar, ' + (vista === 'mes' ? 'abra o dia e ' : '') + 'clique na sua reserva no calendário.')); return;
     }
     sel.forEach(function (o) {
       var c = el('div', 'ag-esc'), l1 = el('div', 'dd'), l2 = el('div'), sd = el('select'), sa = el('select'), sb = el('select'), x = bt('ag-tira', '✕', function () { sel = sel.filter(function (q) { return q !== o; }); tudo(); }); sd.setAttribute('aria-label', 'Dia'); sa.setAttribute('aria-label', 'Início'); sb.setAttribute('aria-label', 'Fim'); x.setAttribute('aria-label', 'Tirar este horário');
       for (var s = Math.min(sem, o.s); s <= Math.min(SEMS, Math.max(sem, o.s) + 1); s++) for (var d = 0; d < 7; d++) { if (corte(s, d) >= FIM) continue; var q = el('option', '', extenso(dt(s, d))); q.value = s + '|' + d; if (s === o.s && d === o.d) q.selected = true; sd.appendChild(q); }
       opc(sa, INI, FIM - 30, o.a, 'das '); opc(sb, o.a + 30, FIM, o.b, 'às ');
-      sd.onchange = function () { var v = sd.value.split('|'); o.s = +v[0]; o.d = +v[1]; sem = o.s; dia = o.d; tudo(); }; sa.onchange = function () { var t = o.b - o.a; o.a = +sa.value; o.b = Math.min(FIM, o.a + t); tudo(); }; sb.onchange = function () { o.b = +sb.value; tudo(); };
+      sd.onchange = function () { var v = sd.value.split('|'); o.s = +v[0]; o.d = +v[1]; sem = o.s; dia = o.d; mes = mesDe(dt(sem, dia)); tudo(); }; sa.onchange = function () { var t = o.b - o.a; o.a = +sa.value; o.b = Math.min(FIM, o.a + t); tudo(); }; sb.onchange = function () { o.b = +sb.value; tudo(); };
       l1.appendChild(sd); l1.appendChild(x); l2.appendChild(sa); l2.appendChild(sb); c.appendChild(l1); c.appendChild(l2); var ch = choque(o); c.appendChild(el('p', 'ag-erro', ch ? 'Este horário ' + ch + '.' : '')); P.appendChild(c);
     });
     if (sel.length < 12) P.appendChild(bt('ag-lig', '+ Outro horário', porLista));
@@ -104,7 +127,7 @@
   }
   function mandar(o) { o.lab = LAB; return fetch(URL_S, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (r) { if (!r.ok) throw { aviso: r.erro }; return r.resultado; }); }
   var FALHA = 'A internet falhou no meio do caminho. Veja no calendário se a mudança entrou antes de tentar de novo.';
-  function atualizar() { partes = {}; return carregar(parte(sem), true); }
+  function atualizar() { partes = {}; tudo(); }
   var feito = null;
   function enviar() {
     if (ocupado) return; erros = {}; if (!dados.nome.trim()) erros.nome = 'Escreva o seu nome.'; if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(dados.email.trim())) erros.email = 'Confira o seu e-mail.'; if (!dados.fim.trim()) erros.fim = 'Diga em poucas palavras.'; if (!dados.prof.trim()) erros.prof = 'Escreva o nome.'; if (!(+dados.n >= 1 && +dados.n <= 60)) erros.n = 'De 1 a 60.'; if (sel.some(function (o) { return choque(o); })) erros.geral = 'Ajuste o horário marcado em vermelho.';
@@ -125,8 +148,8 @@
       b.disabled = true; b.textContent = 'Cancelando…'; mandar({ acao: 'cancelar', id: alvo.id, email: dados.email, todas: !!(todas && todas.checked) }).then(function () { feito = { t: 'Reserva cancelada', l: [], p: 'O horário voltou a ficar livre.' }; tela = 'pronto'; tudo(); return atualizar(); }).catch(function (e) { b.disabled = false; b.textContent = 'Cancelar esta reserva'; document.getElementById('agE_email').textContent = e && e.aviso || FALHA; });
     }); P.appendChild(b); P.appendChild(bt('ag-lig', 'Voltar', function () { tela = 'reserva'; tudo(); }));
   }
-  function porLista() { for (var s = sem; s <= Math.min(SEMS, sem + 4); s++) for (var d = (s === sem && estreita.matches ? dia : 0); d < 7; d++) for (var a = corte(s, d); a <= FIM - 60; a += 30) { var o = novo(s, d, a); if (o && o.b - o.a >= 60) { sem = s; dia = d; tudo(); return; } if (o) sel.pop(); } }
-  function tudo() { grade(); painel(); var p = parte(sem); if (!partes[p] && !erroG.textContent) carregar(p); }
+  function porLista() { ver('semana'); for (var s = sem; s <= Math.min(SEMS, sem + 4); s++) for (var d = (s === sem && estreita.matches ? dia : 0); d < 7; d++) for (var a = corte(s, d); a <= FIM - 60; a += 30) { var o = novo(s, d, a); if (o && o.b - o.a >= 60) { sem = s; dia = d; tudo(); return; } if (o) sel.pop(); } }
+  function tudo() { grade(); painel(); if (!erroG.textContent) (vista === 'mes' ? semanasMes() : [sem]).forEach(function (s) { if (!sabe(s)) carregar(parte(s)); }); }
 
   // mouse: clica (2 h) ou arrasta; toque: toca (2 h) e puxa a borda de baixo
   var arr = null, tipo = 'mouse';

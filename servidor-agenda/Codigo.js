@@ -41,7 +41,7 @@ function doSite_(v) { return (v.attendees || []).length === 1 && /Responsável:/
 
 function ver_(p) {
   const lab = lab_(p.lab), de = ms_(txt_(p.de, 10) + 'T00:00'), ate = de + 35 * DIA;
-  if (de < Date.now() - 40 * DIA || de > Date.now() + 400 * DIA) throw aviso_('Data fora do período.');
+  if (de < Date.now() - 45 * DIA || de > Date.now() + 400 * DIA) throw aviso_('Data fora do período.');
   const l = eventos_(lab.agenda, de, ate), blocos = [], notas = [];
   l.forEach(function (v) {
     const t = trecho_(v), nome = txt_(String(v.summary || 'Reservado').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\S+@\S+/g, ''), 80);
