@@ -4,7 +4,7 @@ const PROVISORIO = true;   // true = endereço provisório: pede ao Google para 
 const AREA_IA = 'https://estudar-ia.github.io/';
 const QUIZ = 'quiz';
 const MENU = [['Início', './'],
-  ['Cursos', 'tecnico-em-alimentos', [['Técnico em Alimentos', 'tecnico-em-alimentos'], ['Graduação em Engenharia de Alimentos', 'graduacao-em-engenharia-de-alimento'], ['Pós-graduação em Ciência e Tecnologia Cervejeira', 'copia-graduacao-em-engenharia-de-al']]],
+  ['Graduação', 'graduacao-em-engenharia-de-alimento'],
   ['Lab./Pesquisas', 'laboratorio', [['Laboratório', 'laboratorio'], ['Projeto Final (TCC)', 'projeto-final-tcc'], ['Iniciação científica', 'iniciacao-cientifica'], ['Projeto de extensão', 'projeto-de-extensao']]],
   ['Alunos', 'horario-de-aulas', [['Horário de aulas', 'horario-de-aulas'], ['Calendário', 'calendario-valenca'], ['Grade Curricular (Graduação)', 'grade-curricular-graduacao'], ['Quiz Eng Alimentos', QUIZ], ['Extensão: registro de horas', 'https://estudar-ia.github.io/extensao.html'], ['Projeto Final (TCC)', 'projeto-final-tcc'], ['Estágio', 'estagio'], ['Projeto pedagógico (graduação)', 'projeto-pedagogico-graduacao'], ['Prova ENADE Eng. Alimentos', 'prova-enade-eng-alimentos'], ['Cadastro de alunos', 'cadastro-de-alunos'], ['Manual do Aluno', 'http://www.cefet-rj.br/index.php/2015-06-12-17-56-40']]],
   ['Material didático', 'material-didatico'], ['Software/ downloads', 'programas'], ['Empresa júnior', 'empresa-junior'], ['Contato', 'contato']];
@@ -38,5 +38,7 @@ fs.writeFileSync(path.join(D, 'indice.json'), JSON.stringify(indice));
 // endereço antigo que virou outra página
 ['extensão-horas', 'extensao-horas'].forEach(function (n) { fs.writeFileSync(path.join(D, n + '.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Extensão: registro de horas</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=https://estudar-ia.github.io/extensao.html"><a href="https://estudar-ia.github.io/extensao.html">Abrir o registro de horas de extensão</a>'); });
 ['copia-profa-diana', 'copia-prof-miguel', 'eng-alimentos', 'copia-prof-miguel-gradu'].forEach(function (n) { fs.writeFileSync(path.join(D, n + '.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Material didático</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=https://estudar-ia.github.io/material.html"><a href="https://estudar-ia.github.io/material.html">Abrir o material didático</a>'); });
+// cursos encerrados (31/12/2026): o endereço antigo leva à graduação
+['tecnico-em-alimentos', 'copia-graduacao-em-engenharia-de-al'].forEach(function (n) { fs.writeFileSync(path.join(D, n + '.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Graduação em Engenharia de Alimentos</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=graduacao-em-engenharia-de-alimento"><a href="graduacao-em-engenharia-de-alimento">Graduação em Engenharia de Alimentos</a>'); });
 fs.writeFileSync(path.join(D, '.nojekyll'), '');
 console.log(indice.length + ' páginas montadas' + (PROVISORIO ? ' (endereço provisório)' : ''));
