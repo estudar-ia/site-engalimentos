@@ -128,7 +128,8 @@ function cancelar_(d) {
   if (String(v.attendees[0].email).toLowerCase() !== email) throw aviso_('Este não é o e-mail usado na reserva.');
   if (trecho_(v).b < Date.now()) throw aviso_('Essa reserva já passou.');
   Calendar.Events.remove(lab.agenda, d.todas && v.recurringEventId ? v.recurringEventId : id, { sendUpdates: 'all' });
-  return { cancelada: true };
+  const x = trecho_(v), pj = ((v.extendedProperties || {}).private || {}).projeto || '';   // a plataforma anota no diário do projeto
+  return { cancelada: true, projeto: String(pj), ini: x.a, fim: x.b, todas: !!(d.todas && v.recurringEventId) };
 }
 
 // Rodar uma vez no editor: abre o pedido de autorização e mostra em quais agendas dá para gravar.
