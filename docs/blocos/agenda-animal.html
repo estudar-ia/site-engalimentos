@@ -374,7 +374,7 @@ function updateSummary() {
     bar.classList.remove('hidden');
     document.getElementById('summarySlots').innerHTML = [...selected].map(k=>{
       const p=k.split('-'); const h=parseInt(p[3]);
-      const d=new Date(p[0]+'-'+p[1]+'-'+p[2]);
+      const d=new Date(p[0]+'-'+p[1]+'-'+p[2]+'T12:00');
       return `<span class="summary-pill">${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(h).padStart(2,'0')}:00</span>`;
     }).join('');
   } else { bar.classList.add('hidden'); }
@@ -429,7 +429,7 @@ document.getElementById('btnConfirmar').addEventListener('click', async function
   if(result && result.success !== false){
     const pills = [...selected].map(k=>{
       const p=k.split('-'); const h=parseInt(p[3]);
-      const d=new Date(p[0]+'-'+p[1]+'-'+p[2]);
+      const d=new Date(p[0]+'-'+p[1]+'-'+p[2]+'T12:00');
       const dias=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
       return `<span class="success-pill">${dias[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(h).padStart(2,'0')}:00</span>`;
     }).join('');
